@@ -10,6 +10,7 @@ import me.jfenn.bingo.client.platform.screen.IScreenHelper
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Renderable
 import net.minecraft.client.gui.components.events.GuiEventListener
 import net.minecraft.client.gui.narration.NarratableEntry
@@ -35,6 +36,10 @@ open class ScreenHelperImpl(
     override fun addButton(button: IButton) {
         require(button is ButtonImpl)
         Screens.getWidgets(screen).add(button.button)
+    }
+
+    override fun addWidget(widget: AbstractWidget) {
+        Screens.getWidgets(screen).add(widget)
     }
 
     override fun close() {

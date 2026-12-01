@@ -3,15 +3,20 @@ package me.jfenn.bingo.client.common.update
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import me.jfenn.bingo.client.platform.IClient
-import me.jfenn.bingo.client.platform.event.model.ClientServerEvent
-import me.jfenn.bingo.client.platform.event.model.ClientTickEvent
+import me.jfenn.bingo.client.platform.event.model.ScreenEvent
+import me.jfenn.bingo.client.platform.event.model.ScreenType
+import me.jfenn.bingo.client.platform.screen.IScreenHelper
 import me.jfenn.bingo.common.text.TextProvider
 import me.jfenn.bingo.common.utils.jsonUnpretty
 import me.jfenn.bingo.generated.StringKey
 import me.jfenn.bingo.platform.event.IEventBus
-import me.jfenn.bingo.platform.text.Formatting
-import me.jfenn.bingo.platform.text.HoverAction
-import me.jfenn.bingo.platform.text.TextAction
+import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.components.PlainTextButton
+import net.minecraft.client.gui.components.StringWidget
+import net.minecraft.client.gui.screens.ConfirmLinkScreen
+import net.minecraft.client.gui.screens.TitleScreen
+import net.minecraft.network.chat.Component
 import org.slf4j.Logger
 import java.net.URI
 import java.net.http.HttpClient
@@ -20,8 +25,11 @@ import java.net.http.HttpResponse
 import java.time.Duration
 
 /**
- * Checks GitHub (once per launch) for a newer Bingout release. If the installed version is out of date,
- * the player is told in chat shortly after joining a world, with a link to the download page.
+ * Shows the installed Bingout version in the bottom left corner of the title screen (above Minecraft's version), with
+ * a link to the newer release when GitHub has one (checked once per launch, as the game starts).
+ *
+ * The "Yet Another Bingo: Ultimate" modpack has its own line there, from Simple Update Checker: the modpack's version
+ * on Modrinth, which says nothing about Bingout (it replaces the modpack's Yet Another Bingo). That line is hidden.
  */
 internal class UpdateCheckController(
     private val log: Logger,
@@ -34,8 +42,10 @@ internal class UpdateCheckController(
         private const val LATEST_RELEASE_API = "https://api.github.com/repos/Dyrox/bingout/releases/latest"
         private const val RELEASES_PAGE = "https://github.com/Dyrox/bingout/releases/latest"
 
-        /** Ticks to wait after joining, so that the message isn't buried by the server's join messages */
-        private const val NOTIFY_DELAY_TICKS = 60
+        private const val TITLE = "Yet Another Bingo(ut) (Ultimate)"
+
+        /** Simple Update Checker's modpack project that the title line replaces */
+        private const val YAB_MODPACK_PROJECT = "yet-another-bingo-ultimate"
 
         private val VERSION_REGEX = Regex("""(\d+)\.(\d+)\.(\d+)""")
 
@@ -54,16 +64,9 @@ internal class UpdateCheckController(
 
     private class Release(val version: String, val url: String)
 
-    private var checkStarted = false
     private var newerRelease: Release? = null
-    private var notified = false
-    private var inWorld = false
-    private var ticksInWorld = 0
 
     private fun startCheck() {
-        if (checkStarted) return
-        checkStarted = true
-
         val current = client.modVersion ?: return
         val currentParsed = parseVersion(current) ?: return
 
@@ -91,7 +94,11 @@ internal class UpdateCheckController(
 
                 if (isNewer(latestParsed, currentParsed)) {
                     log.info("[UpdateCheckController] Bingout {} is available (installed: {})", tag, current)
-                    client.execute { newerRelease = Release(tag, url) }
+                    client.execute {
+                        newerRelease = Release(latestParsed.joinToString("."), url)
+                        // already on the title screen (the check usually ends while the game is still loading)
+                        if (client.screen is TitleScreen) client.screen = TitleScreen()
+                    }
                 }
             }
             .exceptionally { e ->
@@ -100,39 +107,53 @@ internal class UpdateCheckController(
             }
     }
 
-    private fun notifyPlayer(release: Release) {
-        val current = client.modVersion?.let { parseVersion(it)?.joinToString(".") } ?: "?"
-        val download = text.string(StringKey.UpdateDownload).formatted(Formatting.AQUA, Formatting.UNDERLINE)
-        download.setClickEvent(TextAction.OpenUrl(URI(release.url)))
-        download.setHoverEvent(HoverAction.ShowText(text.string(StringKey.UpdateDownloadTooltip)))
+    /** "Yet Another Bingo(ut) (Ultimate) 2.16.21 [Update 2.16.22 available!]" */
+    private fun addTitleLine(screen: IScreenHelper) {
+        val font = Minecraft.getInstance().font
+        val version = client.modVersion?.let { parseVersion(it)?.joinToString(".") } ?: return
+        // the line above Minecraft's version (at height - 10)
+        val y = screen.height - 20
 
-        val message = text.empty()
-            .append(text.literal("[Bingout] ").formatted(Formatting.GOLD))
-            .append(text.string(StringKey.UpdateAvailable, release.version, "v$current").formatted(Formatting.YELLOW))
-            .append(download)
-        client.player.sendChatMessage(message)
+        val name = Component.literal("$TITLE $version ")
+        screen.addWidget(StringWidget(2, y, font.width(name), font.lineHeight, name, font))
+
+        val release = newerRelease ?: return
+        val update = Component.empty()
+            .append(Component.literal("[").withStyle(ChatFormatting.GRAY))
+            .append(text.string(StringKey.UpdateTitleAvailable, release.version).value.copy().withStyle(ChatFormatting.YELLOW))
+            .append(Component.literal("]").withStyle(ChatFormatting.GRAY))
+        val button = PlainTextButton(2 + font.width(name), y, font.width(update), font.lineHeight, update, {
+            ConfirmLinkScreen.confirmLinkNow(screen.screen, URI(release.url))
+        }, font)
+        screen.addWidget(button)
+    }
+
+    /**
+     * Hides Simple Update Checker's title screen line and its "update available" message to operators, if it checks
+     * the "Yet Another Bingo: Ultimate" modpack (its settings are changed in memory only, not in its config file).
+     */
+    private fun hideModpackUpdateCheck() {
+        try {
+            val modpack = Class.forName("eu.pb4.simpleupdatechecker.ModpackConfig").getMethod("get").invoke(null)
+            if (modpack.javaClass.getField("projectId").get(modpack) != YAB_MODPACK_PROJECT) return
+            val user = Class.forName("eu.pb4.simpleupdatechecker.UserConfig").getMethod("get").invoke(null)
+            user.javaClass.getField("disableMainMenu").setBoolean(user, true)
+            user.javaClass.getField("disableJoinOps").setBoolean(user, true)
+        } catch (_: ClassNotFoundException) {
+            // not installed
+        } catch (e: Exception) {
+            log.warn("[UpdateCheckController] Could not hide Simple Update Checker's modpack version", e)
+        }
     }
 
     init {
-        eventBus.register(ClientServerEvent.Join) {
-            client.execute {
-                inWorld = true
-                ticksInWorld = 0
-                startCheck()
-            }
-        }
+        hideModpackUpdateCheck()
+        startCheck()
 
-        eventBus.register(ClientServerEvent.Disconnect) {
-            client.execute { inWorld = false }
-        }
-
-        eventBus.register(ClientTickEvent.End) {
-            if (!inWorld || notified) return@register
-            ticksInWorld++
-            val release = newerRelease ?: return@register
-            if (ticksInWorld < NOTIFY_DELAY_TICKS) return@register
-            notified = true
-            notifyPlayer(release)
+        eventBus.register(ScreenEvent.AfterInit) {
+            if (it.type != ScreenType.TitleScreen) return@register
+            hideModpackUpdateCheck()
+            addTitleLine(it.screen)
         }
     }
 }

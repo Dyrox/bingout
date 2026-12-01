@@ -979,7 +979,5 @@
   "bingo.options.draft_reroll_count.set": "Draftout rerolls per team set to %s (applies when the next draft starts).",
   "bingo.options.mode_draftout": "Draftout",
   "bingo.options.mode_draftout.tooltip": "Two teams take turns drafting the goals on the board before the game starts (Lockout, 13 goals to win).",
-  "bingo.update.available": "A new version is available: %s (you have %s). ",
-  "bingo.update.download": "[Download]",
-  "bingo.update.download.tooltip": "Open the release page on GitHub"
+  "bingo.update.title_available": "Update %s available!"
 }

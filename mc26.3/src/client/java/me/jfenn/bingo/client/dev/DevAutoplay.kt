@@ -4,6 +4,7 @@ import me.jfenn.bingo.common.dev.DevSignals
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.Screenshot
 import net.minecraft.client.gui.screens.DeathScreen
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
@@ -13,6 +14,7 @@ import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.server.MinecraftServer
 import net.minecraft.util.HttpUtil
 import org.slf4j.LoggerFactory
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
 
 /**
@@ -23,6 +25,9 @@ import kotlin.io.path.exists
  * - respawns right away after dying (tests can kill the player, and a test script only starts with a live player),
  * - quits the game when a test script asks to (see DevScriptRunner),
  * - marks when it started, for scripts/dev/hotswap.sh (resources copied later are newer than the loaded ones).
+ *
+ * In any development launch, creating `<game dir>/bingout-dev/screenshot` saves a screenshot of the game to
+ * `<game dir>/screenshots/bingout-dev.png` (to check a screen without capturing the desktop).
  */
 object DevAutoplay {
     private const val WORLD = "BingoutDev"
@@ -31,6 +36,16 @@ object DevAutoplay {
     fun init() {
         val loader = FabricLoader.getInstance()
         if (!loader.isDevelopmentEnvironment) return
+
+        val screenshotRequest = loader.gameDir.resolve("bingout-dev").resolve("screenshot")
+        ClientTickEvents.END_CLIENT_TICK.register { mc ->
+            if (screenshotRequest.deleteIfExists()) {
+                Screenshot.grab(mc.gameDirectory, "bingout-dev.png", mc.gameRenderer.mainRenderTarget(), 1) {
+                    log.info("[DevAutoplay] Screenshot: {}", it.string)
+                }
+            }
+        }
+
         if (!loader.gameDir.resolve("bingout-dev").resolve("autoplay").exists()) return
         log.info("[DevAutoplay] Opening the test world '{}'", WORLD)
         loader.gameDir.resolve("bingout-dev").resolve("hotswap-resources-marker").toFile().apply {
