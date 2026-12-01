@@ -1,5 +1,5 @@
 {
-  "type": "stats",
+  "type": "scoreboard",
   "display": {
     "name": {
       "translate": "bingo.objective.draftout.deal_400_damage",
@@ -10,7 +10,7 @@
     "image": "yet-another-minecraft-bingo:draftout/deal_400_damage",
     "itemStyle": "NORMAL"
   },
-  "statType": "minecraft:custom",
-  "statName": "minecraft:damage_dealt",
-  "min": 4000
+  "scoreboardName": "draftout_damage",
+  "min": 400,
+  "permanent": true
 }

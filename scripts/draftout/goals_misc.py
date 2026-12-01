@@ -135,7 +135,9 @@ def register(g: Gen):
                tier=tier, icon="experience_bottle", decoration="ADVANCEMENT")
     g.goal("TAKE_200_DAMAGE", "Take 200 damage", "受到 200 点伤害", stat("custom", "damage_taken", 2000), tier="B",
            icon="iron_chestplate", decoration="ADVANCEMENT")
-    g.goal("DEAL_400_DAMAGE", "Deal 400 damage", "造成 400 点伤害", stat("custom", "damage_dealt", 4000), tier="B",
+    # like Draftout, every hit credited to the player, with its own damage (DraftoutTriggerController.onDamage):
+    # the vanilla statistic only counts melee hits, with the health they took
+    g.goal("DEAL_400_DAMAGE", "Deal 400 damage", "造成 400 点伤害", scoreboard("draftout_damage", 400), tier="B",
            icon="iron_sword", decoration="ADVANCEMENT")
     g.goal("SPRINT_1_KM", "Sprint 1km", "疾跑 1 千米", stat("custom", "sprint_one_cm", 100000), tier="C",
            icon="leather_boots", decoration="ADVANCEMENT")

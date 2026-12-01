@@ -49,3 +49,20 @@ execute at @s align xz run tp @s ~0.5 210 ~0.5
 wait 100
 bingo dev expect achieved red true die_by_falling_off_vine
 bingo dev expect achieved red false die_by_cactus
+echo --- a new game for damage (the kills above dealt 1000 damage each)
+bingo dev quick deal_400_damage
+echo --- deal damage: every hit credited to the player, with its damage before armor (not just melee, nor the health left)
+execute at @s run summon minecraft:zombie ~3 ~ ~ {NoAI:1b}
+damage @e[type=minecraft:zombie,limit=1,sort=nearest] 30 minecraft:arrow by @s
+wait 5
+bingo dev expect progress red 30 deal_400_damage
+damage @s 4 minecraft:generic by @s
+wait 5
+bingo dev expect progress red 30 deal_400_damage
+echo --- Return to Sender: a ghast hit by a fireball sent back by the player takes 1000 damage
+execute at @s run summon minecraft:ghast ~ ~6 ~8 {NoAI:1b}
+execute at @s run summon minecraft:fireball ~ ~30 ~ {NoGravity:1b}
+damage @e[type=minecraft:ghast,limit=1,sort=nearest] 6 minecraft:fireball by @e[type=minecraft:fireball,limit=1,sort=nearest] from @s
+wait 5
+bingo dev expect achieved red true deal_400_damage
+kill @e[type=minecraft:fireball]

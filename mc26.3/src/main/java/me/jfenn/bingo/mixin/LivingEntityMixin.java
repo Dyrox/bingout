@@ -1,7 +1,10 @@
 package me.jfenn.bingo.mixin;
 
+import me.jfenn.bingo.common.draft.DraftoutTriggerController;
 import me.jfenn.bingo.mixinhandler.PlayerEntityMixinHandler;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -11,6 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
@@ -61,4 +65,17 @@ public abstract class LivingEntityMixin {
         }
     }
 
+    /**
+     * The damage of a hit, as the entity takes it (both calls: a new hit, and a stronger hit during the invulnerability
+     * frames of the last one, which takes the difference): "Deal 400 damage" (DraftoutTriggerController.onDamage)
+     */
+    @ModifyArg(
+        method = "hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)V"),
+        index = 2
+    )
+    private float yamb$onDamage(ServerLevel level, DamageSource source, float amount) {
+        DraftoutTriggerController.onDamage((LivingEntity) (Object) this, source, amount);
+        return amount;
+    }
 }

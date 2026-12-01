@@ -30,6 +30,7 @@ import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.AnvilMenu
@@ -85,12 +86,13 @@ internal class DraftoutTriggerController(
         const val SCORE_EFFECTS = "draftout_effects"
         const val SCORE_PUMPKIN = "draftout_pumpkin"
         const val SCORE_LEASH = "draftout_leash"
+        const val SCORE_DAMAGE = "draftout_damage"
 
         const val SCORE_MOB_KILLS = "draftout_mob_kills"
 
         val SCORES = listOf(
             SCORE_BRED, SCORE_SPY, SCORE_COMPOST, SCORE_FOOD, SCORE_CRAFTED, SCORE_UNDEAD, SCORE_ARTHROPOD,
-            SCORE_ADVANCEMENTS, SCORE_EFFECTS, SCORE_PUMPKIN, SCORE_LEASH, SCORE_MOB_KILLS,
+            SCORE_ADVANCEMENTS, SCORE_EFFECTS, SCORE_PUMPKIN, SCORE_LEASH, SCORE_DAMAGE, SCORE_MOB_KILLS,
         )
 
         /**
@@ -182,6 +184,20 @@ internal class DraftoutTriggerController(
          */
         @JvmStatic
         fun onPlayerDie(player: ServerPlayer, source: DamageSource) = hook(player, "a death") { onDeath(it, source) }
+
+        /**
+         * A living entity takes the damage of a hit (LivingEntity.hurtServer, after invulnerability frames and shields):
+         * "Deal 400 damage". Every hit credited to the player counts (melee, projectiles, TNT they lit, a ghast's
+         * fireball they hit back...), with the hit's own damage: before the target's armor, and not limited to the
+         * health it had left, like Draftout (a ghast hit by its own fireball takes 1000 damage, "Return to Sender").
+         * The vanilla "damage_dealt" statistic only counts melee hits, with the health they took.
+         */
+        @JvmStatic
+        fun onDamage(target: LivingEntity, source: DamageSource, amount: Float) = hook(source.entity, "damage") { player ->
+            // not hurting themselves (their own TNT), nor endless damage (/kill)
+            if (target === player || !(amount > 0f && amount < Float.MAX_VALUE / 10)) return@hook
+            playerStates[player.uuid]?.let { it.damageDealt += amount }
+        }
     }
 
     /** Saved with the game state, so that counters survive reloading the world / restarting the server */
@@ -551,6 +567,7 @@ internal class DraftoutTriggerController(
         setScore(handle, SCORE_PUMPKIN, playerState.pumpkinTicks / 20)
         details.set(handle.uuid, SCORE_LEASH, playerState.maxLeashedIds)
         setScore(handle, SCORE_LEASH, playerState.maxLeashed)
+        setScore(handle, SCORE_DAMAGE, playerState.damageDealt.toInt())
     }
 
     /** Counters relative to the statistics/advancements at the start of the game (every CHECK_INTERVAL ticks) */

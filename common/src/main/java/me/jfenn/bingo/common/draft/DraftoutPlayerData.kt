@@ -18,6 +18,8 @@ internal class DraftoutPlayerData(
     var pumpkinTicks: Int = 0,
     var maxLeashed: Int = 0,
     var maxLeashedIds: Map<String, Int> = emptyMap(),
+    /** "Deal 400 damage": the damage of every hit credited to the player (DraftoutTriggerController.onDamage) */
+    var damageDealt: Float = 0f,
 ) {
     /**
      * What the player had done before the game. A value that drops below the baseline lowers it: Bingo can reset
