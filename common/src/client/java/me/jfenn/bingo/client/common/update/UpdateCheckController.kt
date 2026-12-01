@@ -28,8 +28,9 @@ import java.time.Duration
  * Shows the installed Bingout version in the bottom left corner of the title screen (above Minecraft's version), with
  * a link to the newer release when GitHub has one (checked once per launch, as the game starts).
  *
- * The "Yet Another Bingo: Ultimate" modpack has its own line there, from Simple Update Checker: the modpack's version
- * on Modrinth, which says nothing about Bingout (it replaces the modpack's Yet Another Bingo). That line is hidden.
+ * Simple Update Checker draws a modpack's version on the same line. For the "Yet Another Bingo: Ultimate" modpack, it
+ * says nothing about Bingout (which replaces the modpack's Yet Another Bingo), and without a modpack set up it shows a
+ * placeholder: that line is hidden. For another modpack, both are shown (Bingout's in the top left corner).
  */
 internal class UpdateCheckController(
     private val log: Logger,
@@ -44,8 +45,11 @@ internal class UpdateCheckController(
 
         private const val TITLE = "Yet Another Bingo(ut) (Ultimate)"
 
-        /** Simple Update Checker's modpack project that the title line replaces */
-        private const val YAB_MODPACK_PROJECT = "yet-another-bingo-ultimate"
+        /**
+         * Simple Update Checker's modpacks whose title screen line Bingout's replaces: "Yet Another Bingo: Ultimate"
+         * (Bingout replaces its Yet Another Bingo), and its placeholder when it isn't set up ("My modpack! 1.0.0")
+         */
+        private val REPLACED_MODPACK_PROJECTS = setOf("yet-another-bingo-ultimate", "some_project")
 
         private val VERSION_REGEX = Regex("""(\d+)\.(\d+)\.(\d+)""")
 
@@ -111,48 +115,58 @@ internal class UpdateCheckController(
     private fun addTitleLine(screen: IScreenHelper) {
         val font = Minecraft.getInstance().font
         val version = client.modVersion?.let { parseVersion(it)?.joinToString(".") } ?: return
-        // the line above Minecraft's version (at height - 10)
-        val y = screen.height - 20
+        val release = newerRelease
+        val name = Component.literal(if (release != null) "$TITLE $version " else "$TITLE $version")
+        val update = release?.let {
+            Component.empty()
+                .append(Component.literal("[").withStyle(ChatFormatting.GRAY))
+                .append(text.string(StringKey.UpdateTitleAvailable, it.version).value.copy().withStyle(ChatFormatting.YELLOW))
+                .append(Component.literal("]").withStyle(ChatFormatting.GRAY))
+        }
 
-        val name = Component.literal("$TITLE $version ")
-        screen.addWidget(StringWidget(2, y, font.width(name), font.lineHeight, name, font))
+        // The line above Minecraft's version (at height - 10). If Simple Update Checker shows another modpack's version
+        // there, the top left corner instead: the buttons are right above that line, and both don't fit on it.
+        val x = 2
+        val y = if (hideReplacedModpackLine()) 2 else screen.height - 20
 
-        val release = newerRelease ?: return
-        val update = Component.empty()
-            .append(Component.literal("[").withStyle(ChatFormatting.GRAY))
-            .append(text.string(StringKey.UpdateTitleAvailable, release.version).value.copy().withStyle(ChatFormatting.YELLOW))
-            .append(Component.literal("]").withStyle(ChatFormatting.GRAY))
-        val button = PlainTextButton(2 + font.width(name), y, font.width(update), font.lineHeight, update, {
-            ConfirmLinkScreen.confirmLinkNow(screen.screen, URI(release.url))
-        }, font)
-        screen.addWidget(button)
+        screen.addWidget(StringWidget(x, y, font.width(name), font.lineHeight, name, font))
+        if (release != null && update != null) {
+            screen.addWidget(PlainTextButton(x + font.width(name), y, font.width(update), font.lineHeight, update, {
+                ConfirmLinkScreen.confirmLinkNow(screen.screen, URI(release.url))
+            }, font))
+        }
     }
 
     /**
      * Hides Simple Update Checker's title screen line and its "update available" message to operators, if it checks
-     * the "Yet Another Bingo: Ultimate" modpack (its settings are changed in memory only, not in its config file).
+     * a modpack that Bingout's line replaces (its settings are changed in memory only, not in its config file).
+     *
+     * @return whether its line is still shown (another modpack)
      */
-    private fun hideModpackUpdateCheck() {
+    private fun hideReplacedModpackLine(): Boolean {
         try {
-            val modpack = Class.forName("eu.pb4.simpleupdatechecker.ModpackConfig").getMethod("get").invoke(null)
-            if (modpack.javaClass.getField("projectId").get(modpack) != YAB_MODPACK_PROJECT) return
             val user = Class.forName("eu.pb4.simpleupdatechecker.UserConfig").getMethod("get").invoke(null)
-            user.javaClass.getField("disableMainMenu").setBoolean(user, true)
-            user.javaClass.getField("disableJoinOps").setBoolean(user, true)
+            val disableMainMenu = user.javaClass.getField("disableMainMenu")
+            val modpack = Class.forName("eu.pb4.simpleupdatechecker.ModpackConfig").getMethod("get").invoke(null)
+            if (modpack.javaClass.getField("projectId").get(modpack) in REPLACED_MODPACK_PROJECTS) {
+                disableMainMenu.setBoolean(user, true)
+                user.javaClass.getField("disableJoinOps").setBoolean(user, true)
+            }
+            return !disableMainMenu.getBoolean(user)
         } catch (_: ClassNotFoundException) {
             // not installed
         } catch (e: Exception) {
             log.warn("[UpdateCheckController] Could not hide Simple Update Checker's modpack version", e)
         }
+        return false
     }
 
     init {
-        hideModpackUpdateCheck()
+        hideReplacedModpackLine()
         startCheck()
 
         eventBus.register(ScreenEvent.AfterInit) {
             if (it.type != ScreenType.TitleScreen) return@register
-            hideModpackUpdateCheck()
             addTitleLine(it.screen)
         }
     }
