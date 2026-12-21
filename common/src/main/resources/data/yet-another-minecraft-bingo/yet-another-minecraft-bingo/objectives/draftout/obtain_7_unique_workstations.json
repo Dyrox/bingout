@@ -26,5 +26,5 @@
     "minecraft:stonecutter"
   ],
   "min": 7,
-  "cumulative": true
+  "carried": true
 }

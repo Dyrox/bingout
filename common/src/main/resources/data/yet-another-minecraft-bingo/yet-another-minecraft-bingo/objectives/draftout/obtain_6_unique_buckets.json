@@ -25,5 +25,5 @@
     "minecraft:sulfur_cube_bucket"
   ],
   "min": 6,
-  "cumulative": true
+  "carried": true
 }

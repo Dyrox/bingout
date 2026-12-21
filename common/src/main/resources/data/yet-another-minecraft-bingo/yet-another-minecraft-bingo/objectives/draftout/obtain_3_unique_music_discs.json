@@ -34,5 +34,5 @@
     "minecraft:music_disc_tears"
   ],
   "min": 3,
-  "cumulative": true
+  "carried": true
 }

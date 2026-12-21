@@ -1,7 +1,11 @@
 package me.jfenn.bingo.common.card.objective
 
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.containsOnly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
 import io.mockk.every
 import io.mockk.mockk
 import me.jfenn.bingo.common.card.BingoCard
@@ -73,6 +77,49 @@ class SomeOfObjectiveManagerTest {
         tick(card(root, items))
 
         assertThat(root.teamsAchieved.keys).containsOnly(BingoTeamKey("blue"))
+    }
+
+    @Test
+    fun `carried all_of only counts items that the player has on them`() {
+        // red holds both items, but one of them is in their ender chest
+        val items = listOf(
+            item("a", red to 5).also { it.playersCarrying += it.playersHolding },
+            item("b", red to 6),
+        )
+        val root = BingoObjective.SomeOfEntry(
+            id = "carried",
+            data = ObjectiveData.AllOf(objectives = refs(items), carried = true),
+            someOfObjectives = items.map { it.id }.toSet(),
+            valueMin = items.size,
+            valueMax = items.size,
+        )
+        val card = card(root, items)
+
+        tick(card)
+        assertThat(root.teamsAchieved).isEmpty()
+        assertThat(root.teamsCounted[BingoTeamKey("red")]).isNotNull().containsExactly("a")
+
+        items[1].playersCarrying += items[1].playersHolding
+        tick(card)
+        assertThat(root.teamsAchieved.keys).containsOnly(BingoTeamKey("red"))
+    }
+
+    @Test
+    fun `carried some_of does not combine the items of different players`() {
+        val items = listOf(item("a", red to 5), item("b", red to 6), item("c", blue to 7))
+        items.forEach { it.playersCarrying += it.playersHolding }
+        val root = BingoObjective.SomeOfEntry(
+            id = "carried",
+            data = ObjectiveData.SomeOf(objectives = refs(items), carried = true),
+            someOfObjectives = items.map { it.id }.toSet(),
+            valueMin = 3,
+            valueMax = items.size,
+        )
+
+        tick(card(root, items))
+
+        assertThat(root.teamsAchieved).isEmpty()
+        assertThat(root.teamsProgress[BingoTeamKey("red")]).isEqualTo(2 / 3f)
     }
 
     private fun item(id: String, vararg captures: Pair<PlayerProfile, Int>) =

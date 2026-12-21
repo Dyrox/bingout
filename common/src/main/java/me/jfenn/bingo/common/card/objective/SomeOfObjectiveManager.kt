@@ -89,27 +89,38 @@ internal class SomeOfObjectiveManager(
         }
     }
 
-    /** A single player must satisfy enough of the inner objectives at once */
+    /**
+     * A single player must satisfy enough of the inner objectives at once (for "carried" goals, with the items on
+     * them, e.g. not in their ender chest)
+     */
     private fun tickHolding(
         card: BingoCard,
         objective: BingoObjective.SomeOfEntry,
         objectives: List<BingoObjective>,
     ): Pair<Map<BingoTeamKey, Float>, Map<UUID, BingoObjectiveCapture>> {
         val capturesByPlayer = objectives
-            .flatMap { inner -> inner.playersHolding.entries.map { inner.id to it } }
+            .flatMap { inner -> objective.getPlayersSatisfying(inner).entries.map { inner.id to it } }
             .groupBy({ it.second.key }, { it.first to it.second.value })
 
         val progressTotal = objective.valueMin.coerceIn(1, objectives.size).toFloat()
 
         val teamsCounted = mutableMapOf<BingoTeamKey, List<String>>()
+        val playersCounted = mutableMapOf<UUID, List<String>>()
         val teamsProgress = objectiveService.getPlayersByTeam(card)
             .mapKeys { it.key.key }
             .mapValues { (team, players) ->
                 val best = players.map { capturesByPlayer[it.uuid].orEmpty() }.maxByOrNull { it.size }.orEmpty()
-                teamsCounted[team] = best.map { it.first }
+                // once completed, keep showing what completed it (the items can be used or dropped afterwards)
+                val completedWith = objective.teamsCounted[team].takeIf { objective.isCarried && objective.hasTeamAchieved(team) }
+                teamsCounted[team] = completedWith ?: best.map { it.first }
+                for (player in players) {
+                    playersCounted[player.uuid] = objective.playersCounted[player.uuid].takeIf { completedWith != null }
+                        ?: capturesByPlayer[player.uuid].orEmpty().map { it.first }
+                }
                 best.size / progressTotal
             }
         objective.teamsCounted = teamsCounted
+        if (objective.isCarried) objective.playersCounted = playersCounted
 
         // ensure that the minimum value is at most the # of successfully loaded objectives
         val valueMin = objective.valueMin.coerceIn(0, objectives.size)

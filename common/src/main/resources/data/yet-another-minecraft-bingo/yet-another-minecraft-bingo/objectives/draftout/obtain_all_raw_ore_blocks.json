@@ -13,5 +13,5 @@
     "minecraft:raw_gold_block",
     "minecraft:raw_iron_block"
   ],
-  "cumulative": true
+  "carried": true
 }

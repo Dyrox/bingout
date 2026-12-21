@@ -18,5 +18,5 @@
     "minecraft:shelf_mushroom"
   ],
   "min": 4,
-  "cumulative": true
+  "carried": true
 }

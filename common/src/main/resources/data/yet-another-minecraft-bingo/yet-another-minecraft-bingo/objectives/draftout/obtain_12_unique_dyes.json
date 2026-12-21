@@ -29,5 +29,5 @@
     "minecraft:black_dye"
   ],
   "min": 12,
-  "cumulative": true
+  "carried": true
 }

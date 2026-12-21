@@ -159,6 +159,18 @@ internal sealed class BingoObjective : ICardObjective {
 
         @Transient
         var itemStack: IItemStack? = null
+
+        /**
+         * The players that currently have the item on them (see [ObjectiveData.SomeOfBase.carried]), and since when.
+         * Only updated for the inner objectives of "carried" goals.
+         */
+        @Transient
+        val playersCarrying = mutableMapOf<UUID, BingoObjectiveCapture>()
+
+        override fun removePlayer(uuid: UUID) {
+            super.removePlayer(uuid)
+            playersCarrying.remove(uuid)
+        }
     }
 
     @Serializable
@@ -197,6 +209,13 @@ internal sealed class BingoObjective : ICardObjective {
         }
 
         val isCumulative get() = (data as? ObjectiveData.SomeOfBase)?.cumulative == true
+        val isCarried get() = !isCumulative && (data as? ObjectiveData.SomeOfBase)?.carried == true
+
+        /** The players that currently satisfy an [inner] objective of this goal, and since when */
+        fun getPlayersSatisfying(inner: BingoObjective): Map<UUID, BingoObjectiveCapture> = when {
+            isCarried && inner is ItemEntry -> inner.playersCarrying
+            else -> inner.playersHolding
+        }
 
         /** For cumulative goals: the inner objectives that each player has satisfied so far, with their first capture */
         var playersObtained = mutableMapOf<UuidAsString, MutableMap<String, BingoObjectiveCapture>>()
@@ -204,6 +223,13 @@ internal sealed class BingoObjective : ICardObjective {
         /** The inner objectives that currently count towards each team's progress (updated every tick) */
         @Transient
         var teamsCounted: Map<BingoTeamKey, List<String>> = emptyMap()
+
+        /**
+         * For [isCarried] goals, which each player does on their own: the inner objectives that each player has on
+         * them (updated every tick, until their team completes the goal)
+         */
+        @Transient
+        var playersCounted: Map<UUID, List<String>> = emptyMap()
 
         override fun removePlayer(uuid: UUID) {
             super.removePlayer(uuid)

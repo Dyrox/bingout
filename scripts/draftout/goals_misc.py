@@ -244,7 +244,7 @@ def register(g: Gen):
                scoreboard("draftout_crafted", n), tier=tier, icon="crafting_table", decoration="ADVANCEMENT")
 
     # ---- tool actions ----
-    tools = [f"{m}_{t}" for m in ["wooden", "stone", "copper", "golden", "iron", "diamond"] for t in TOOLS + ["spear"]]
+    tools = [f"{m}_{t}" for m in ["wooden", "stone", "copper", "golden", "iron", "diamond"] for t in TOOLS]
     tools += ["fishing_rod", "flint_and_steel", "shears", "brush", "carrot_on_a_stick", "warped_fungus_on_a_stick"]
     armor = [f"{m}_{a}" for m in ["leather", "copper", "golden", "chainmail", "iron", "diamond"] for a in ARMOR]
     g.goal("BREAK_ANY_TOOL", "Break any Tool", "用坏任意工具", one_of([stat("broken", t) for t in tools]), tier="C",

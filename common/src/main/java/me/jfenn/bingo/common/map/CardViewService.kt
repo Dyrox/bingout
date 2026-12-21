@@ -35,6 +35,7 @@ import me.jfenn.bingo.platform.IPlayerHandle
 import me.jfenn.bingo.platform.IPlayerManager
 import me.jfenn.bingo.platform.item.IItemStackFactory
 import me.jfenn.bingo.platform.player.IContainerMenu
+import me.jfenn.bingo.platform.player.PlayerProfile
 import me.jfenn.bingo.platform.text.Formatting
 import me.jfenn.bingo.platform.text.IText
 import java.util.*
@@ -247,23 +248,26 @@ internal class CardViewService(
         val image = (if (isHidden) CardTileImage.EMPTY else entry.display.toCardTileImage())
             .copy(isAchieved = isAchieved)
 
+        // for goals that a single player has to complete, only what counts towards it (not what others obtained)
+        val carriedIds = (objective as? BingoObjective.SomeOfEntry)
+            ?.takeIf { it.isCarried && team != null }
+            ?.let { it.teamsCounted[team?.key].orEmpty() }
+        fun isInnerAchieved(inner: BingoObjective) =
+            team != null && (carriedIds?.contains(inner.id) ?: inner.hasTeamAchieved(team.key))
+
         val imageListObjectives = when (objective) {
             is BingoObjective.SomeOfEntry -> objective.someOfObjectives
                 .takeIf { !isHidden && objective.display.itemStyle in arrayOf(ItemStyle.ONE_OF, ItemStyle.ALL_OF) }
                 ?.mapNotNull { card.objectives[it] }
                 ?.sortedBy { innerObjective ->
                     // prefer displaying objectives that are not yet achieved
-                    val isInnerAchieved = team?.key?.let { innerObjective.hasTeamAchieved(it) } ?: false
-                    if (isInnerAchieved) 1 else 0
+                    if (isInnerAchieved(innerObjective)) 1 else 0
                 }
             else -> emptyList()
         }
 
         val imageList = imageListObjectives
-            ?.map {
-                val isAchieved = team != null && it.hasTeamAchieved(team.key)
-                it.display.toCardTileImage().copy(isAchieved = isAchieved)
-            }
+            ?.map { it.display.toCardTileImage().copy(isAchieved = isInnerAchieved(it)) }
             .orEmpty()
 
         val (progressCount, progressTarget) = team
@@ -275,7 +279,14 @@ internal class CardViewService(
             ?.let { getProgressDetails(it, objective, card) }
             .orEmpty()
 
-        val lore = if (progressTarget > 1) {
+        // each teammate's own items, if there are several players in the team
+        val playerProgress = team
+            ?.takeIf { it.players.size > 1 && progressTarget > 1 && !isHidden }
+            ?.let { getPlayerProgress(it, objective, card) }
+
+        val lore = if (playerProgress != null) {
+            entry.display.lore.orEmpty() // the players' headings contain their progress
+        } else if (progressTarget > 1) {
             entry.display.lore.orEmpty() + textProvider.string(
                 StringKey.CardObjectiveProgress,
                 progressCount.toString(),
@@ -320,7 +331,7 @@ internal class CardViewService(
                 ?.teamsAchieved?.keys
                 ?.filter { it != team?.key }
                 ?: emptyList(),
-            progressItems = toProgressItems(progressDetails),
+            progressItems = playerProgress?.flatMap { toProgressItems(it) } ?: toProgressItems(progressDetails),
         )
     }
 
@@ -419,6 +430,34 @@ internal class CardViewService(
         else -> inner.display.name ?: textProvider.literal(inner.id)
     }
 
+    /** What a player has so far for a goal that they have to complete on their own */
+    internal class PlayerProgress(
+        val profile: PlayerProfile,
+        val count: Int,
+        val target: Int,
+        val entries: List<ProgressEntry>,
+    )
+
+    /**
+     * What each player of the [team] has so far for a goal that a single player has to complete (e.g. "Obtain 12
+     * Unique Dyes", all of them on one player), or null for goals that the team does together.
+     */
+    internal fun getPlayerProgress(team: BingoTeam, objective: BingoObjective, card: BingoCard): List<PlayerProgress>? {
+        if (objective !is BingoObjective.SomeOfEntry || !objective.isCarried || objective.valueMin <= 1) return null
+        return team.players.map { player ->
+            val entries = objective.playersCounted[player.uuid].orEmpty()
+                .mapNotNull { card.objectives[it] }
+                .map { toProgressEntry(it) }
+            PlayerProgress(player.profile, entries.size.coerceAtMost(objective.valueMin), objective.valueMin, entries)
+        }
+    }
+
+    private fun toProgressEntry(inner: BingoObjective): ProgressEntry {
+        // stats sub-goals (e.g. "killed zombie") are identified by their statistic
+        val thingId = (inner as? BingoObjective.StatsEntry)?.data?.statName ?: inner.id
+        return ProgressEntry(thingId, innerName(inner), 1, false, innerIcon(inner), isItemObjective(inner))
+    }
+
     /**
      * Which things the [team] has done so far for a counting goal (e.g. the animals bred for "Breed 6 Unique
      * Animals"), or null for goals that don't count distinct things.
@@ -430,11 +469,7 @@ internal class CardViewService(
                 // the same inner objectives that SomeOfObjectiveManager counts towards completion
                 objective.teamsCounted[team.key].orEmpty()
                     .mapNotNull { card.objectives[it] }
-                    .map {
-                        // stats sub-goals (e.g. "killed zombie") are identified by their statistic
-                        val thingId = (it as? BingoObjective.StatsEntry)?.data?.statName ?: it.id
-                        ProgressEntry(thingId, innerName(it), 1, false, innerIcon(it), isItemObjective(it))
-                    }
+                    .map { toProgressEntry(it) }
             }
             is BingoObjective.ScoreboardEntry -> {
                 val details = progressDetails.get(team.players.map { it.uuid }, objective.data.scoreboardName)
@@ -463,6 +498,16 @@ internal class CardViewService(
     }
 
     private val maxProgressItems = 40
+
+    /** A heading (e.g. "Steve 5/12") and the player's items */
+    private fun toProgressItems(player: PlayerProgress): List<CardTile.ProgressItem> {
+        val color = if (player.count >= player.target) Formatting.GREEN else Formatting.GOLD
+        val heading = textProvider.empty()
+            .append(textProvider.player(player.profile.uuid)?.let { textProvider.empty().append(it).append(" ") } ?: textProvider.empty())
+            .append(textProvider.literal(player.profile.name))
+            .append(textProvider.literal("  ${player.count}/${player.target}").formatted(color))
+        return listOf(CardTile.ProgressItem.header(heading)) + toProgressItems(player.entries)
+    }
 
     private fun toProgressItems(entries: List<ProgressEntry>): List<CardTile.ProgressItem> {
         return entries.take(maxProgressItems).map { entry ->

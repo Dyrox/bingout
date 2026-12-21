@@ -41,7 +41,17 @@ data class CardTile(
         val name: IText,
         /** For mobs: the entity id, so the client can draw the mob's face (the item is a fallback) */
         val entityId: String? = null,
-    )
+    ) {
+        /** Whether this is a heading (the player that the following items belong to) rather than a thing */
+        val isHeader get() = entityId == HEADER_ID
+
+        companion object {
+            /** Not an entity: clients that don't know headings draw it as a row without an icon */
+            private const val HEADER_ID = "$MOD_ID_BINGO:header"
+
+            fun header(name: IText) = ProgressItem(item = null, name = name, entityId = HEADER_ID)
+        }
+    }
 
     @Transient
     var updatedAt: Instant? = null

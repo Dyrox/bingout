@@ -73,6 +73,13 @@ sealed class ObjectiveData {
          * satisfy all of them at once.
          */
         val cumulative: Boolean
+
+        /**
+         * Whether the inner items must be on the player at the same time: in their inventory, armor slots or
+         * offhand, or inside bundles there, but not in an ender chest or in shulker boxes (e.g. "Obtain all
+         * Copper Tools"). Only applies to inner item objectives, when the goal isn't [cumulative].
+         */
+        val carried: Boolean
     }
 
     @Serializable
@@ -81,6 +88,7 @@ sealed class ObjectiveData {
         override val objectives: Set<ObjectiveDataReference>,
         override val permanent: Boolean = false,
         override val cumulative: Boolean = false,
+        override val carried: Boolean = false,
     ) : ObjectiveData(), SomeOfBase {
         override val min get() = NumberProvider.Constant(1)
         override val max get() = NumberProvider.Constant(Int.MAX_VALUE)
@@ -96,6 +104,7 @@ sealed class ObjectiveData {
         override val max: NumberProviderPolymorphic = NumberProvider.Constant(Int.MAX_VALUE),
         override val permanent: Boolean = false,
         override val cumulative: Boolean = false,
+        override val carried: Boolean = false,
     ) : ObjectiveData(), SomeOfBase {
         override val innerObjectives: List<ObjectiveDataReference>
             get() = objectives.toList()
@@ -107,6 +116,7 @@ sealed class ObjectiveData {
         override val objectives: Set<ObjectiveDataReference>,
         override val permanent: Boolean = false,
         override val cumulative: Boolean = false,
+        override val carried: Boolean = false,
     ) : ObjectiveData(), SomeOfBase {
         override val min get() = NumberProvider.Constant(Int.MAX_VALUE)
         override val max get() = NumberProvider.Constant(Int.MAX_VALUE)

@@ -23,5 +23,5 @@
     "minecraft:bordure_indented_banner_pattern"
   ],
   "min": 3,
-  "cumulative": true
+  "carried": true
 }

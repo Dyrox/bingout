@@ -31,5 +31,5 @@
     "minecraft:bolt_armor_trim_smithing_template"
   ],
   "min": 2,
-  "cumulative": true
+  "carried": true
 }

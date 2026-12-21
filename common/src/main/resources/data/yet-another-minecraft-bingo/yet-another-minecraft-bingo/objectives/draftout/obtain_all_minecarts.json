@@ -15,5 +15,5 @@
     "minecraft:hopper_minecart",
     "minecraft:tnt_minecart"
   ],
-  "cumulative": true
+  "carried": true
 }

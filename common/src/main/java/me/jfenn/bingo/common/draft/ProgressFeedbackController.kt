@@ -14,11 +14,14 @@ import me.jfenn.bingo.platform.IPlayerManager
 import me.jfenn.bingo.platform.PlayerSoundCategory
 import me.jfenn.bingo.platform.PlayerSoundEvent
 import me.jfenn.bingo.platform.text.Formatting
+import me.jfenn.bingo.platform.text.IText
+import java.util.UUID
 
 /**
  * Feedback when a counting goal goes up by one (e.g. "Kill 15 Unique Hostile Mobs" 3 -> 4), like Draftout:
  * a short sound and an action bar message ("<goal>: 4/15"), sent only to the players of the team that made
- * progress (not broadcast). Completing the goal is left to Bingo's own completion feedback.
+ * progress (not broadcast), or only to the player if everyone has to complete the goal on their own (e.g. "Obtain 12
+ * Unique Dyes"). Completing the goal is left to Bingo's own completion feedback.
  *
  * Only "discrete" counters are covered (unique kills/crafts/foods/spied mobs/..., kill counts) - not item stacks
  * or continuous stats (damage, distance, time), which would trigger on every single item/tick.
@@ -41,11 +44,14 @@ internal class ProgressFeedbackController(
 
     private var tickCount = 0
 
-    /** Highest count seen so far, per team and objective */
-    private val lastCounts = mutableMapOf<Pair<BingoTeamKey, String>, Int>()
+    /** Whose progress it is (the [player]'s own, or their team's), and for which objective */
+    private data class ProgressKey(val team: BingoTeamKey, val player: UUID?, val objectiveId: String)
+
+    /** Highest count seen so far */
+    private val lastCounts = mutableMapOf<ProgressKey, Int>()
 
     /** Things already counted (e.g. bred animals), to name the new one in the message */
-    private val lastDetailIds = mutableMapOf<Pair<BingoTeamKey, String>, Set<String>>()
+    private val lastDetailIds = mutableMapOf<ProgressKey, Set<String>>()
 
     private fun isCountedGoal(objective: BingoObjective): Boolean {
         if (!objective.id.startsWith(DraftoutTriggerController.DRAFTOUT_PREFIX)) return false
@@ -79,42 +85,68 @@ internal class ProgressFeedbackController(
             // in lockout, a goal taken by another team can't be completed anymore
             if (card.options.isLockoutMode && objective.hasAnyAchieved()) continue
 
-            val (count, target) = cardViewService.getProgressCount(team, objective, card) ?: continue
-            val key = team.key to objective.id
-            val previous = lastCounts[key]
-            if (previous == null || count <= previous) {
-                // first observation is the baseline; decreases (e.g. items leaving the inventory) are ignored
-                lastCounts[key] = maxOf(previous ?: count, count)
-                if (previous == null) {
-                    lastDetailIds[key] = cardViewService.getProgressDetails(team, objective, card).orEmpty().map { it.id }.toSet()
+            val name = entry.display.name ?: objective.display.name ?: text.literal(objective.id)
+            val playerProgress = cardViewService.getPlayerProgress(team, objective, card)
+            if (playerProgress != null) {
+                for (player in playerProgress) {
+                    val uuid = player.profile.uuid
+                    checkProgress(
+                        ProgressKey(team.key, uuid, objective.id), listOf(uuid),
+                        objective, name, player.count, player.target,
+                    ) { player.entries }
                 }
                 continue
             }
-            lastCounts[key] = count
 
-            val details = cardViewService.getProgressDetails(team, objective, card).orEmpty()
-            val previousIds = lastDetailIds[key].orEmpty()
-            val added = details.filter { it.id !in previousIds }
-            lastDetailIds[key] = previousIds + details.map { it.id }
-            // reaching the target completes the goal, which has its own sound
-            if (count >= target) continue
+            val (count, target) = cardViewService.getProgressCount(team, objective, card) ?: continue
+            checkProgress(
+                ProgressKey(team.key, null, objective.id), team.players.map { it.uuid },
+                objective, name, count, target,
+            ) { cardViewService.getProgressDetails(team, objective, card).orEmpty() }
+        }
+    }
 
-            val message = text.empty()
-                .append((entry.display.name ?: objective.display.name ?: text.literal(objective.id)).copy().resetStyle())
-                .append(text.literal(": ").formatted(Formatting.GRAY))
-                .append(text.literal("$count/$target").formatted(Formatting.GOLD))
-            if (added.isNotEmpty()) {
-                // e.g. "+ Sheep"
-                message.append(text.literal("  + ").formatted(Formatting.GREEN))
-                    .append(text.joinText(added.take(3).map { it.name.copy() }).formatted(Formatting.GREEN))
-            }
-            val (sound, pitch) = soundFor(objective, count, target)
+    /** Tells the [recipients] if the [count] went up since the last check */
+    private fun checkProgress(
+        key: ProgressKey,
+        recipients: List<UUID>,
+        objective: BingoObjective,
+        name: IText,
+        count: Int,
+        target: Int,
+        getDetails: () -> List<CardViewService.ProgressEntry>,
+    ) {
+        val previous = lastCounts[key]
+        if (previous == null || count <= previous) {
+            // first observation is the baseline; decreases (e.g. items leaving the inventory) are ignored
+            lastCounts[key] = maxOf(previous ?: count, count)
+            if (previous == null) lastDetailIds[key] = getDetails().map { it.id }.toSet()
+            return
+        }
+        lastCounts[key] = count
 
-            for (teamPlayer in team.players) {
-                val player = playerManager.getPlayer(teamPlayer.uuid) ?: continue
-                player.playSound(sound, PlayerSoundCategory.MAIN, 1f, pitch)
-                player.sendHotbarMessage(message.copy())
-            }
+        val details = getDetails()
+        val previousIds = lastDetailIds[key].orEmpty()
+        val added = details.filter { it.id !in previousIds }
+        lastDetailIds[key] = previousIds + details.map { it.id }
+        // reaching the target completes the goal, which has its own sound
+        if (count >= target) return
+
+        val message = text.empty()
+            .append(name.copy().resetStyle())
+            .append(text.literal(": ").formatted(Formatting.GRAY))
+            .append(text.literal("$count/$target").formatted(Formatting.GOLD))
+        if (added.isNotEmpty()) {
+            // e.g. "+ Sheep"
+            message.append(text.literal("  + ").formatted(Formatting.GREEN))
+                .append(text.joinText(added.take(3).map { it.name.copy() }).formatted(Formatting.GREEN))
+        }
+        val (sound, pitch) = soundFor(objective, count, target)
+
+        for (uuid in recipients) {
+            val player = playerManager.getPlayer(uuid) ?: continue
+            player.playSound(sound, PlayerSoundCategory.MAIN, 1f, pitch)
+            player.sendHotbarMessage(message.copy())
         }
     }
 

@@ -43,6 +43,10 @@ interface IDrawService {
 
     /** Tooltip with a grid of icons + names below the text (falls back to the text only) */
     fun drawTooltipWithIcons(text: List<IText>, icons: List<TooltipIcon>, x: Int, y: Int) = drawTooltip(text, x, y)
+
+    /** Width and height of the contents of [drawTooltipWithIcons]'s tooltip */
+    fun getTooltipSize(text: List<IText>, icons: List<TooltipIcon>): Vector2i =
+        Vector2i(text.maxOfOrNull { font.getTextWidth(it) } ?: 0, 10 * text.size)
     fun drawTooltipAddon(callback: () -> Unit) = callback()
     fun drawTooltipImmediate() {}
 
@@ -195,4 +199,6 @@ class TooltipIcon(
     val text: IText,
     /** For mobs: drawn as the mob's face instead of [item] */
     val entityId: String? = null,
+    /** A heading above the entries after it (up to the next heading), without an icon */
+    val isHeader: Boolean = false,
 )

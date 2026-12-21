@@ -138,6 +138,19 @@ internal class DevCommand(
                     }
                 }
 
+                // give a stack to a player's inventory (also to an offline one from "fake"), e.g. "give Ghost minecraft:red_dye"
+                literal("give") {
+                    string("player") { playerArg ->
+                        string("item", greedy = true) { itemArg ->
+                            executes {
+                                val handle = findPlayer(getArgument(playerArg))
+                                val id = Identifier.parse(getArgument(itemArg).trim())
+                                handle.player.inventory.add(ItemStack(BuiltInRegistries.ITEM.getValue(id)))
+                            }
+                        }
+                    }
+                }
+
                 // complete an advancement (also for offline players, e.g. "progress from an earlier game")
                 literal("grant") {
                     string("player") { playerArg ->
@@ -334,6 +347,27 @@ internal class DevCommand(
                                         val (team, card, objective) = findObjective(getArgument(teamArg), getArgument(objectiveArg))
                                         val actual = scope.get<CardViewService>().getProgressCount(team, objective, card)?.first
                                         expect(actual == getArgument(countArg), "progress ${team.key.label} ${objective.id} = $actual (expected ${getArgument(countArg)})")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // a player's own progress in a goal that they have to complete on their own
+                    literal("own") {
+                        string("player") { playerArg ->
+                            integer("count", min = 0) { countArg ->
+                                string("objective", greedy = true) { objectiveArg ->
+                                    executes {
+                                        val handle = findPlayer(getArgument(playerArg))
+                                        val team = state.teams.values.find { it.player(handle.uuid) != null } ?: error(text.literal("Not in a team"))
+                                        val (_, card, objective) = findObjective(team.key.id, getArgument(objectiveArg))
+                                        val actual = scope.get<CardViewService>().getPlayerProgress(team, objective, card)
+                                            ?.find { it.profile.uuid == handle.uuid }
+                                        expect(
+                                            actual?.count == getArgument(countArg),
+                                            "own ${handle.playerName} ${objective.id} = ${actual?.count} ${actual?.entries?.map { it.id }} (expected ${getArgument(countArg)})",
+                                        )
                                     }
                                 }
                             }

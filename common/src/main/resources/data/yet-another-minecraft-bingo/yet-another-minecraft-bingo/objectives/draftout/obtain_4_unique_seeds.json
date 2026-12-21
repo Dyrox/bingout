@@ -19,5 +19,5 @@
     "minecraft:pitcher_pod"
   ],
   "min": 4,
-  "cumulative": true
+  "carried": true
 }

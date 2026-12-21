@@ -66,3 +66,94 @@ damage @e[type=minecraft:ghast,limit=1,sort=nearest] 6 minecraft:fireball by @e[
 wait 5
 bingo dev expect achieved red true deal_400_damage
 kill @e[type=minecraft:fireball]
+echo --- a new game for goals whose items must all be on one player at the same time
+bingo dev quick obtain_copper_tools obtain_4_unique_saplings obtain_3_banner_patterns obtain_all_torches obtain_4_unique_seeds
+clear @s
+echo --- items obtained one by one, and no longer there, don't add up
+give @s minecraft:oak_sapling
+give @s minecraft:birch_sapling
+wait 5
+bingo dev expect progress red 2 obtain_4_unique_saplings
+clear @s
+give @s minecraft:spruce_sapling
+give @s minecraft:jungle_sapling
+wait 5
+bingo dev expect progress red 2 obtain_4_unique_saplings
+bingo dev expect achieved red false obtain_4_unique_saplings
+give @s minecraft:oak_sapling
+give @s minecraft:birch_sapling
+wait 5
+bingo dev expect achieved red true obtain_4_unique_saplings
+echo --- a tool set needs the spear; the offhand and bundles count
+clear @s
+give @s minecraft:copper_axe
+give @s minecraft:copper_pickaxe
+give @s minecraft:copper_sword
+give @s minecraft:copper_shovel
+item replace entity @s hotbar.8 with minecraft:bundle[bundle_contents=[{id:"minecraft:copper_hoe",count:1}]]
+wait 5
+bingo dev expect progress red 5 obtain_copper_tools
+bingo dev expect achieved red false obtain_copper_tools
+item replace entity @s weapon.offhand with minecraft:copper_spear
+wait 5
+bingo dev expect achieved red true obtain_copper_tools
+echo --- the ender chest doesn't count
+clear @s
+give @s minecraft:torch
+give @s minecraft:redstone_torch
+give @s minecraft:soul_torch
+item replace entity @s enderchest.0 with minecraft:copper_torch
+wait 5
+bingo dev expect progress red 3 obtain_all_torches
+bingo dev expect achieved red false obtain_all_torches
+item replace entity @s enderchest.0 with minecraft:air
+give @s minecraft:copper_torch
+wait 5
+bingo dev expect achieved red true obtain_all_torches
+echo --- shulker boxes don't count
+clear @s
+give @s minecraft:wheat_seeds
+give @s minecraft:melon_seeds
+give @s minecraft:pumpkin_seeds
+item replace entity @s hotbar.8 with minecraft:shulker_box[container=[{slot:0,item:{id:"minecraft:beetroot_seeds",count:1}}]]
+wait 5
+bingo dev expect progress red 3 obtain_4_unique_seeds
+bingo dev expect achieved red false obtain_4_unique_seeds
+give @s minecraft:beetroot_seeds
+wait 5
+bingo dev expect achieved red true obtain_4_unique_seeds
+clear @s
+echo --- teammates' items are counted separately (12 between two players aren't enough)
+bingo dev quick obtain_12_unique_dyes
+clear @s
+bingo dev fake red Ghost
+wait 5
+give @s minecraft:white_dye
+give @s minecraft:orange_dye
+give @s minecraft:magenta_dye
+give @s minecraft:light_blue_dye
+give @s minecraft:yellow_dye
+give @s minecraft:lime_dye
+give @s minecraft:pink_dye
+bingo dev give Ghost minecraft:lime_dye
+bingo dev give Ghost minecraft:pink_dye
+bingo dev give Ghost minecraft:gray_dye
+bingo dev give Ghost minecraft:light_gray_dye
+bingo dev give Ghost minecraft:cyan_dye
+bingo dev give Ghost minecraft:purple_dye
+bingo dev give Ghost minecraft:blue_dye
+wait 5
+bingo dev expect own me 7 obtain_12_unique_dyes
+bingo dev expect own Ghost 7 obtain_12_unique_dyes
+bingo dev expect progress red 7 obtain_12_unique_dyes
+bingo dev expect achieved red false obtain_12_unique_dyes
+give @s minecraft:gray_dye
+give @s minecraft:light_gray_dye
+give @s minecraft:cyan_dye
+give @s minecraft:purple_dye
+give @s minecraft:blue_dye
+wait 5
+bingo dev expect achieved red true obtain_12_unique_dyes
+bingo dev expect own me 12 obtain_12_unique_dyes
+bingo dev expect own Ghost 7 obtain_12_unique_dyes
+clear @s

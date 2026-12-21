@@ -13,5 +13,5 @@
     "minecraft:carved_pumpkin",
     "minecraft:jack_o_lantern"
   ],
-  "cumulative": true
+  "carried": true
 }

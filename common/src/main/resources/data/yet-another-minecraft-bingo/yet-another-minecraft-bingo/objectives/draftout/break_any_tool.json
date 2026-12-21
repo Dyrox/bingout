@@ -19,11 +19,6 @@
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:wooden_hoe"
-    },
-    {
-      "type": "stats",
-      "statType": "minecraft:broken",
       "statName": "minecraft:wooden_pickaxe"
     },
     {
@@ -34,22 +29,22 @@
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:wooden_shovel"
-    },
-    {
-      "type": "stats",
-      "statType": "minecraft:broken",
       "statName": "minecraft:wooden_spear"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:stone_axe"
+      "statName": "minecraft:wooden_shovel"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:stone_hoe"
+      "statName": "minecraft:wooden_hoe"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:stone_axe"
     },
     {
       "type": "stats",
@@ -64,22 +59,22 @@
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:stone_shovel"
-    },
-    {
-      "type": "stats",
-      "statType": "minecraft:broken",
       "statName": "minecraft:stone_spear"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:copper_axe"
+      "statName": "minecraft:stone_shovel"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:copper_hoe"
+      "statName": "minecraft:stone_hoe"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:copper_axe"
     },
     {
       "type": "stats",
@@ -94,22 +89,22 @@
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:copper_shovel"
-    },
-    {
-      "type": "stats",
-      "statType": "minecraft:broken",
       "statName": "minecraft:copper_spear"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:golden_axe"
+      "statName": "minecraft:copper_shovel"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:golden_hoe"
+      "statName": "minecraft:copper_hoe"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:golden_axe"
     },
     {
       "type": "stats",
@@ -124,22 +119,22 @@
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:golden_shovel"
-    },
-    {
-      "type": "stats",
-      "statType": "minecraft:broken",
       "statName": "minecraft:golden_spear"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:iron_axe"
+      "statName": "minecraft:golden_shovel"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:iron_hoe"
+      "statName": "minecraft:golden_hoe"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:iron_axe"
     },
     {
       "type": "stats",
@@ -154,22 +149,22 @@
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:iron_shovel"
-    },
-    {
-      "type": "stats",
-      "statType": "minecraft:broken",
       "statName": "minecraft:iron_spear"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:diamond_axe"
+      "statName": "minecraft:iron_shovel"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:diamond_hoe"
+      "statName": "minecraft:iron_hoe"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
+      "statName": "minecraft:diamond_axe"
     },
     {
       "type": "stats",
@@ -184,12 +179,17 @@
     {
       "type": "stats",
       "statType": "minecraft:broken",
+      "statName": "minecraft:diamond_spear"
+    },
+    {
+      "type": "stats",
+      "statType": "minecraft:broken",
       "statName": "minecraft:diamond_shovel"
     },
     {
       "type": "stats",
       "statType": "minecraft:broken",
-      "statName": "minecraft:diamond_spear"
+      "statName": "minecraft:diamond_hoe"
     },
     {
       "type": "stats",

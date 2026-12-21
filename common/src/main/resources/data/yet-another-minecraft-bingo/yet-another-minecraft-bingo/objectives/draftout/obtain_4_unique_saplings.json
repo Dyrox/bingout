@@ -25,5 +25,5 @@
     "minecraft:poplar_sapling"
   ],
   "min": 4,
-  "cumulative": true
+  "carried": true
 }

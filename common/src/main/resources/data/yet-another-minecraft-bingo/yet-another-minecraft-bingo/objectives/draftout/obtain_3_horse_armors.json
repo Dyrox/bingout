@@ -19,5 +19,5 @@
     "minecraft:netherite_horse_armor"
   ],
   "min": 3,
-  "cumulative": true
+  "carried": true
 }

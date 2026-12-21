@@ -22,6 +22,20 @@ fun IPlayerHandle.allHeldStacks(): Sequence<IItemStack> = sequence {
     }
 }
 
+/**
+ * The stacks that the player has on them: inventory, armor slots and offhand, and inside bundles there
+ * (not the ender chest, shulker boxes, or what's on the cursor)
+ */
+fun IPlayerHandle.carriedStacks(): Sequence<IItemStack> = sequence {
+    suspend fun SequenceScope<IItemStack>.yieldStacks(inventory: IInventory) {
+        for (stack in inventory) {
+            yield(stack)
+            stack.bundleInventory?.let { yieldStacks(it) }
+        }
+    }
+    yieldStacks(inventory)
+}
+
 enum class InventoryVisitor { SKIP, MODIFY, BREAK }
 
 fun visitInventories(

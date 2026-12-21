@@ -305,8 +305,8 @@ internal class ScoredItemCheck(
             is BingoObjective.SomeOfEntry -> objective.someOfObjectives
                 .asSequence()
                 .mapNotNull { card.objectives[it] }
-                .filter { it.playersHolding.containsKey(player.uuid) }
-                .sortedByDescending { it.playersHolding[player.uuid]?.instant ?: Instant.MIN }
+                .filter { objective.getPlayersSatisfying(it).containsKey(player.uuid) }
+                .sortedByDescending { objective.getPlayersSatisfying(it)[player.uuid]?.instant ?: Instant.MIN }
                 // take only the most recently captured objectives that count towards the goal
                 .take(objective.valueMin.coerceAtLeast(1))
             is BingoObjective.InverseEntry -> sequenceOf(card.objectives[objective.inverseObjective]).filterNotNull()

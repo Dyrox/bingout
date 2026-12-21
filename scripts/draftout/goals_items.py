@@ -1,6 +1,7 @@
 from gen_lib import *
 
-TOOLS = ["axe", "hoe", "pickaxe", "sword", "shovel"]
+# the first four are the ones drawn on the card
+TOOLS = ["axe", "pickaxe", "sword", "spear", "shovel", "hoe"]
 ARMOR = ["helmet", "chestplate", "leggings", "boots"]
 FLOWERS = [
     "dandelion", "open_eyeblossom", "poppy", "blue_orchid", "allium", "azure_bluet", "red_tulip",
@@ -57,7 +58,7 @@ def register(g: Gen):
     ]
     for key, mat, zh, tier in tool_sets:
         g.goal(f"OBTAIN_{key}_TOOLS", f"Obtain all {title(mat)} Tools", f"获得全套{zh}工具",
-               all_of([f"{mat}_{t}" for t in TOOLS]), tier=tier, icon=f"{mat}_pickaxe", decoration="MULTI_ITEM")
+               carry_all([f"{mat}_{t}" for t in TOOLS]), tier=tier, icon=f"{mat}_pickaxe", decoration="MULTI_ITEM")
 
     # ---- mining ----
     # Like Draftout, a block counts as soon as the player breaks it, with any tool (the vanilla "mined"
@@ -150,47 +151,47 @@ def register(g: Gen):
 
     # ---- "every type of" (all at once) ----
     g.goal("OBTAIN_ALL_RAW_ORE_BLOCKS", "Obtain every type of Raw Ore Block", "获得所有粗矿块",
-           all_of(["raw_copper_block", "raw_gold_block", "raw_iron_block"]), tier="A", icon="raw_gold_block",
+           carry_all(["raw_copper_block", "raw_gold_block", "raw_iron_block"]), tier="A", icon="raw_gold_block",
            decoration="MULTI_ITEM")
     g.goal("OBTAIN_ALL_TORCHES", "Obtain every type of Torch", "获得所有火把",
-           all_of(["torch", "redstone_torch", "soul_torch", "copper_torch"]), tier="C", icon="soul_torch",
+           carry_all(["torch", "redstone_torch", "soul_torch", "copper_torch"]), tier="C", icon="soul_torch",
            decoration="MULTI_ITEM")
     g.goal("OBTAIN_ALL_MINECARTS", "Obtain every type of Minecart", "获得所有矿车",
-           all_of(["minecart", "chest_minecart", "furnace_minecart", "hopper_minecart", "tnt_minecart"]),
+           carry_all(["minecart", "chest_minecart", "furnace_minecart", "hopper_minecart", "tnt_minecart"]),
            tier="A", icon="tnt_minecart", decoration="MULTI_ITEM")
     g.goal("OBTAIN_ALL_FURNACES", "Obtain every type of Furnace", "获得所有熔炉",
-           all_of(["furnace", "blast_furnace", "smoker"]), tier="C", icon="blast_furnace",
+           carry_all(["furnace", "blast_furnace", "smoker"]), tier="C", icon="blast_furnace",
            decoration="MULTI_ITEM")
     g.goal("OBTAIN_ALL_PUMPKINS", "Obtain every type of Pumpkin", "获得所有南瓜",
-           all_of(["pumpkin", "carved_pumpkin", "jack_o_lantern"]), tier="C", icon="jack_o_lantern",
+           carry_all(["pumpkin", "carved_pumpkin", "jack_o_lantern"]), tier="C", icon="jack_o_lantern",
            decoration="MULTI_ITEM")
 
     # ---- "N unique" (at once) ----
     g.goal("OBTAIN_3_HORSE_ARMORS", "Obtain 3 types of Horse Armor", "获得 3 种马铠",
-           some_of(["leather_horse_armor", "copper_horse_armor", "iron_horse_armor", "golden_horse_armor",
+           carry_some(["leather_horse_armor", "copper_horse_armor", "iron_horse_armor", "golden_horse_armor",
                     "diamond_horse_armor", "netherite_horse_armor"], 3), tier="A", icon="golden_horse_armor")
-    g.goal("OBTAIN_4_UNIQUE_SEEDS", "Obtain 4 Unique Seeds", "获得 4 种种子", some_of(SEEDS, 4),
+    g.goal("OBTAIN_4_UNIQUE_SEEDS", "Obtain 4 Unique Seeds", "获得 4 种种子", carry_some(SEEDS, 4),
            tier="C", icon="wheat_seeds")
-    g.goal("OBTAIN_6_UNIQUE_FLOWERS", "Obtain 6 Unique Flowers", "获得 6 种花", some_of(FLOWERS, 6),
+    g.goal("OBTAIN_6_UNIQUE_FLOWERS", "Obtain 6 Unique Flowers", "获得 6 种花", carry_some(FLOWERS, 6),
            tier="C", icon="poppy")
-    g.goal("OBTAIN_4_UNIQUE_SAPLINGS", "Obtain 4 Unique Saplings", "获得 4 种树苗", some_of(SAPLINGS, 4),
+    g.goal("OBTAIN_4_UNIQUE_SAPLINGS", "Obtain 4 Unique Saplings", "获得 4 种树苗", carry_some(SAPLINGS, 4),
            tier="C", icon="cherry_sapling")
-    g.goal("OBTAIN_6_UNIQUE_BUCKETS", "Obtain 6 Unique Buckets", "获得 6 种桶", some_of(BUCKETS, 6),
+    g.goal("OBTAIN_6_UNIQUE_BUCKETS", "Obtain 6 Unique Buckets", "获得 6 种桶", carry_some(BUCKETS, 6),
            tier="B", icon="water_bucket")
     g.goal("OBTAIN_ALL_MUSHROOMS", "Obtain 4 Unique Mushrooms", "获得 4 种蘑菇",
-           some_of(["red_mushroom", "brown_mushroom", "crimson_fungus", "warped_fungus", "shelf_mushroom"], 4),
+           carry_some(["red_mushroom", "brown_mushroom", "crimson_fungus", "warped_fungus", "shelf_mushroom"], 4),
            tier="C", icon="red_mushroom")
     g.goal("OBTAIN_7_UNIQUE_WORKSTATIONS", "Obtain 7 Unique Workstations", "获得 7 种村民工作站方块",
-           some_of(WORKSTATIONS, 7), tier="B", icon="smithing_table")
+           carry_some(WORKSTATIONS, 7), tier="B", icon="smithing_table")
     g.goal("OBTAIN_2_ARMOR_TRIMS", "Obtain 2 Unique Armor Trims", "获得 2 种盔甲纹饰锻造模板",
-           some_of([t + "_armor_trim_smithing_template" for t in TRIMS], 2), tier="A",
+           carry_some([t + "_armor_trim_smithing_template" for t in TRIMS], 2), tier="A",
            icon="coast_armor_trim_smithing_template")
     g.goal("OBTAIN_3_BANNER_PATTERNS", "Obtain 3 Unique Banner Patterns", "获得 3 种旗帜图案",
-           some_of([p + "_banner_pattern" for p in BANNER_PATTERNS], 3), tier="A", icon="flower_banner_pattern")
-    g.goal("OBTAIN_12_UNIQUE_DYES", "Obtain 12 Unique Dyes", "获得 12 种染料", some_of(DYES, 12),
+           carry_some([p + "_banner_pattern" for p in BANNER_PATTERNS], 3), tier="A", icon="flower_banner_pattern")
+    g.goal("OBTAIN_12_UNIQUE_DYES", "Obtain 12 Unique Dyes", "获得 12 种染料", carry_some(DYES, 12),
            tier="B", icon="lime_dye")
     g.goal("OBTAIN_3_UNIQUE_MUSIC_DISCS", "Obtain 3 Unique Music Discs", "获得 3 种唱片",
-           some_of(["music_disc_" + d for d in MUSIC_DISCS], 3), tier="S", icon="music_disc_cat")
+           carry_some(["music_disc_" + d for d in MUSIC_DISCS], 3), tier="S", icon="music_disc_cat")
 
     # ---- stacks ----
     g.goal("OBTAIN_32_ARROWS", "Obtain 32 Arrows", "获得 32 支箭",

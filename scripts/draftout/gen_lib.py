@@ -43,9 +43,7 @@ UI_STRINGS = {
         "bingo.draft.pick_number": "Pick %s / %s",
         "bingo.draft.or": "or",
         "bingo.card.objective_more": "...and %s more",
-        "bingo.update.available": "A new version is available: %s (you have %s). ",
-        "bingo.update.download": "[Download]",
-        "bingo.update.download.tooltip": "Open the release page on GitHub",
+        "bingo.update.title_available": "Update %s available!",
         "bingo.list.draftout": "Draftout",
         "bingo.options.mode_draftout": "Draftout",
         "bingo.options.mode_draftout.tooltip": "Two teams take turns drafting the goals on the board before the game starts (Lockout, 13 goals to win).",
@@ -72,9 +70,7 @@ UI_STRINGS = {
         "bingo.draft.pick_number": "第 %s / %s 选",
         "bingo.draft.or": "或",
         "bingo.card.objective_more": "……还有 %s 个",
-        "bingo.update.available": "有新版本可用：%s（当前 %s）。",
-        "bingo.update.download": "[点击下载]",
-        "bingo.update.download.tooltip": "打开 GitHub 发布页面",
+        "bingo.update.title_available": "有新版本 %s！",
         "bingo.list.draftout": "Draftout",
         "bingo.options.mode_draftout": "Draftout 轮选",
         "bingo.options.mode_draftout.tooltip": "开局前两队轮流选择棋盘上的目标（锁定模式，先拿 13 格获胜）。",
@@ -250,6 +246,16 @@ def one_of(objs):
 def some_of(objs, n):
     return {"type": "some_of", "objectives": [mc(o) if isinstance(o, str) else o for o in objs], "min": n,
             "cumulative": True}
+
+
+# "carried": like Draftout, one player must have all the items on them at the same time (inventory, armor slots,
+# offhand, and inside bundles there; not in an ender chest or shulker boxes)
+def carry_all(items):
+    return {"type": "all_of", "objectives": [mc(i) for i in items], "carried": True}
+
+
+def carry_some(items, n):
+    return {"type": "some_of", "objectives": [mc(i) for i in items], "min": n, "carried": True}
 
 
 def stat(stat_type, stat_name=None, min_=1):

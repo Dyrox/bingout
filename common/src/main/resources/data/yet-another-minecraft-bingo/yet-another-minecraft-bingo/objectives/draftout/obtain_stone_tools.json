@@ -10,10 +10,11 @@
   },
   "objectives": [
     "minecraft:stone_axe",
-    "minecraft:stone_hoe",
     "minecraft:stone_pickaxe",
     "minecraft:stone_sword",
-    "minecraft:stone_shovel"
+    "minecraft:stone_spear",
+    "minecraft:stone_shovel",
+    "minecraft:stone_hoe"
   ],
-  "cumulative": true
+  "carried": true
 }

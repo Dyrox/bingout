@@ -143,11 +143,23 @@ class DrawService(
     override fun drawTooltipWithIcons(text: List<IText>, icons: List<TooltipIcon>, x: Int, y: Int) {
         if (icons.isEmpty()) return drawTooltip(text, x, y)
         val font = Minecraft.getInstance().font
-        val components = text.map { ClientTooltipComponent.create(it.value.visualOrderText) } + IconGridTooltip(icons)
+        val components = tooltipComponents(text, icons)
         val realPosition = context.pose().transformPosition(x.toFloat(), y.toFloat(), Vector2f())
         context.accessor.invokeSetTooltipForNextFrameInternal(
             font, components, realPosition.x.toInt(), realPosition.y.toInt(),
             DefaultTooltipPositioner.INSTANCE, null, false, false,
+        )
+    }
+
+    private fun tooltipComponents(text: List<IText>, icons: List<TooltipIcon>): List<ClientTooltipComponent> =
+        text.map { ClientTooltipComponent.create(it.value.visualOrderText) } +
+            if (icons.isEmpty()) emptyList() else IconGridTooltip.create(icons)
+
+    override fun getTooltipSize(text: List<IText>, icons: List<TooltipIcon>): Vector2i {
+        val components = tooltipComponents(text, icons)
+        return Vector2i(
+            components.maxOfOrNull { it.getWidth(textRenderer) } ?: 0,
+            components.sumOf { it.getHeight(textRenderer) },
         )
     }
 

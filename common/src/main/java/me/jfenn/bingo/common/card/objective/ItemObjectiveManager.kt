@@ -14,6 +14,7 @@ import me.jfenn.bingo.common.data.ScopedData
 import me.jfenn.bingo.common.state.BingoState
 import me.jfenn.bingo.common.utils.InventoryVisitor
 import me.jfenn.bingo.common.utils.allHeldStacks
+import me.jfenn.bingo.common.utils.carriedStacks
 import me.jfenn.bingo.common.utils.visitInventories
 import me.jfenn.bingo.platform.IPlayerHandle
 import me.jfenn.bingo.platform.item.IItemStack
@@ -164,6 +165,28 @@ internal class ItemObjectiveManager(
         }
     }
 
+    /** Updates [BingoObjective.ItemEntry.playersCarrying] for the goals whose items must all be on the player */
+    private fun tickCarried(card: BingoCard, now: Instant) {
+        val objectives = card.objectivesByInstance<BingoObjective.SomeOfEntry>()
+            .filter { it.isCarried }
+            .flatMap { it.someOfObjectives }
+            .distinct()
+            .mapNotNull { card.objectives[it] as? BingoObjective.ItemEntry }
+        if (objectives.isEmpty()) return
+
+        for ((team, player) in objectiveService.getTeamPlayers(card)) {
+            val stacks = player.carriedStacks().toList()
+            for (objective in objectives) {
+                if (countSatisfied(stacks, objective) >= objective.itemCount) {
+                    objective.playersCarrying.getOrPut(player.uuid) {
+                        BingoObjectiveCapture(team = team.key, player = player.profile, instant = now)
+                    }
+                } else {
+                    objective.playersCarrying.remove(player.uuid)
+                }
+            }
+        }
+    }
 
     override fun tick(card: BingoCard) {
         val now = state.updatedAt ?: Instant.MIN
@@ -234,6 +257,8 @@ internal class ItemObjectiveManager(
                 }
             }
         }
+
+        tickCarried(card, now)
 
         for (objective in card.objectivesByInstance<BingoObjective.ItemEntry>()) {
             val players = objectiveService.getPlayers(

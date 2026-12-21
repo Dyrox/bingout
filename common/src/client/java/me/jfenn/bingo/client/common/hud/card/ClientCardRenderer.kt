@@ -186,20 +186,14 @@ internal class ClientCardRenderer(
             service.matrices.push()
             service.matrices.translate(0f, 0f, z + 2000f)
 
-            if (tile.progressItems.isEmpty()) {
-                service.drawTooltip(tooltip, mouseX, mouseY)
-            } else {
-                // icons + names of what has been done so far (e.g. the animals bred)
-                service.drawTooltipWithIcons(
-                    tooltip,
-                    tile.progressItems.map { TooltipIcon(it.item, it.name, it.entityId) },
-                    mouseX, mouseY,
-                )
-            }
+            // icons + names of what has been done so far (e.g. the animals bred)
+            val icons = tile.progressItems.map { TooltipIcon(it.item, it.name, it.entityId, it.isHeader) }
+            service.drawTooltipWithIcons(tooltip, icons, mouseX, mouseY)
 
             if (tile.imageList.isNotEmpty()) {
-                val tooltipWidth = tooltip.maxOf { service.font.getTextWidth(it) }
-                val tooltipHeight = 10 * tooltip.size // hardcoded in OrderedTextTooltipComponent
+                val tooltipSize = service.getTooltipSize(tooltip, icons)
+                val tooltipWidth = tooltipSize.x
+                val tooltipHeight = tooltipSize.y
                 val componentHeight = 14 + 20 * rows
                 val componentWidth = 14 + 20 * columns
 
@@ -212,10 +206,17 @@ internal class ClientCardRenderer(
                     tooltipHeight,
                 )
 
-                val x = tooltipPosition.x() - 4
+                val yAbove = tooltipPosition.y() - componentHeight - 6
+                val yBelow = tooltipPosition.y() + tooltipHeight + 6
+                val xRight = tooltipPosition.x() + tooltipWidth + 6
+                val isBesides = yAbove <= 0 &&
+                        yBelow + componentHeight > service.window.scaledWindowHeight &&
+                        xRight + componentWidth <= service.window.scaledWindowWidth
+                val x = if (isBesides) xRight else tooltipPosition.x() - 4
                 val y = when {
-                    tooltipPosition.y() - componentHeight - 6 > 0 -> tooltipPosition.y() - componentHeight - 6
-                    else -> tooltipPosition.y() + tooltipHeight + 6
+                    isBesides -> tooltipPosition.y() - 4
+                    yAbove > 0 -> yAbove
+                    else -> yBelow
                 }
 
                 service.drawTooltipAddon {

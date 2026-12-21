@@ -14,5 +14,5 @@
     "minecraft:soul_torch",
     "minecraft:copper_torch"
   ],
-  "cumulative": true
+  "carried": true
 }
