@@ -111,7 +111,7 @@
     "frog": {
       "trigger": "minecraft:bred_animals",
       "conditions": {
-        "child": {
+        "parent": {
           "type": "minecraft:entity_properties",
           "entity": "this",
           "predicate": {
@@ -243,7 +243,7 @@
     "sniffer": {
       "trigger": "minecraft:bred_animals",
       "conditions": {
-        "child": {
+        "parent": {
           "type": "minecraft:entity_properties",
           "entity": "this",
           "predicate": {
@@ -267,7 +267,7 @@
     "turtle": {
       "trigger": "minecraft:bred_animals",
       "conditions": {
-        "child": {
+        "parent": {
           "type": "minecraft:entity_properties",
           "entity": "this",
           "predicate": {
@@ -296,6 +296,30 @@
           "entity": "this",
           "predicate": {
             "minecraft:entity_type": "minecraft:nautilus"
+          }
+        }
+      }
+    },
+    "mule": {
+      "trigger": "minecraft:bred_animals",
+      "conditions": {
+        "child": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "minecraft:mule"
+          }
+        }
+      }
+    },
+    "trader_llama": {
+      "trigger": "minecraft:bred_animals",
+      "conditions": {
+        "child": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "minecraft:trader_llama"
           }
         }
       }
@@ -330,7 +354,9 @@
       "strider",
       "turtle",
       "wolf",
-      "nautilus"
+      "nautilus",
+      "mule",
+      "trader_llama"
     ],
     [
       "never"

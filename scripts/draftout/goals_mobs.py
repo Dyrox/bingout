@@ -14,8 +14,17 @@ HOSTILE_MOUNTS = ["camel_husk", "skeleton_horse", "zombie_horse", "zombie_nautil
 BREEDABLE = [
     "armadillo", "axolotl", "bee", "camel", "cat", "chicken", "cow", "donkey", "fox", "frog", "goat",
     "hoglin", "horse", "llama", "mooshroom", "ocelot", "panda", "pig", "rabbit", "sheep", "sniffer",
-    "strider", "turtle", "wolf", "nautilus",
+    "strider", "turtle", "wolf", "nautilus", "mule", "trader_llama",
 ]
+# These lay eggs (or drop one) instead of having a baby right away: the trigger has no child, only the parents
+EGG_LAYING = ["turtle", "frog", "sniffer"]
+
+
+def bred(mob):
+    """Like Draftout: the type of the child, or of the parent if there's no child"""
+    return crit("bred_animals", **{"parent" if mob in EGG_LAYING else "child": {"type": mc(mob)}})
+
+
 # Items that can be eaten in 26.3 (items with a food component; fish buckets have one, but can't be eaten)
 EDIBLE_FOODS = [
     "apple", "mushroom_stew", "bread", "porkchop", "cooked_porkchop", "golden_apple", "enchanted_golden_apple",
@@ -68,11 +77,11 @@ def register(g: Gen, spy_mobs):
         ("strider", "炽足兽", "warped_fungus", "B"), ("goat", "山羊", "wheat", "C"), ("frog", "青蛙", "slime_ball", "B"),
     ]:
         key = "BREED_FROGS" if mob == "frog" else f"BREED_{mob.upper()}"
-        adv = g.adv(key.lower(), {"bred": crit("bred_animals", child={"type": mc(mob)})})
+        adv = g.adv(key.lower(), {"bred": bred(mob)})
         g.goal(key, f"Breed {title(mob)}s", f"繁殖{zh}", advancement(adv), tier=tier, icon=icon,
                decoration="ADVANCEMENT")
     # unique breeding: criteria per animal, counted by DraftoutTriggerController -> scoreboard
-    g.adv_counter("counter/bred", {m: crit("bred_animals", child={"type": mc(m)}) for m in BREEDABLE})
+    g.adv_counter("counter/bred", {m: bred(m) for m in BREEDABLE})
     for n, tier in [(4, "C"), (6, "B"), (8, "A")]:
         g.goal(f"BREED_{n}_UNIQUE_ANIMALS", f"Breed {n} Unique Animals", f"繁殖 {n} 种动物",
                scoreboard("draftout_bred", n), tier=tier, icon="wheat", decoration="ADVANCEMENT")

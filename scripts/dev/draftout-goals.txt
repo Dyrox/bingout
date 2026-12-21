@@ -157,3 +157,23 @@ bingo dev expect achieved red true obtain_12_unique_dyes
 bingo dev expect own me 12 obtain_12_unique_dyes
 bingo dev expect own Ghost 7 obtain_12_unique_dyes
 clear @s
+echo --- breeding: turtles, frogs and sniffers count too (they lay eggs, so the game reports no child), and mules
+bingo dev quick breed_8_unique_animals breed_frogs breed_cow
+kill @e[type=!minecraft:player,distance=..48]
+execute at @s run fill ~-8 220 ~-8 ~8 220 ~8 minecraft:stone
+execute at @s run fill ~-8 221 ~-8 ~8 222 ~8 minecraft:air
+execute at @s run tp @s ~ 221 ~
+wait 5
+bingo dev breed minecraft:turtle
+wait 200
+bingo dev expect progress red 1 breed_8_unique_animals
+bingo dev expect achieved red false breed_frogs
+bingo dev breed minecraft:frog
+bingo dev breed minecraft:sniffer
+bingo dev breed minecraft:horse minecraft:donkey
+bingo dev breed minecraft:cow
+wait 300
+bingo dev expect achieved red true breed_frogs
+bingo dev expect achieved red true breed_cow
+bingo dev expect progress red 5 breed_8_unique_animals
+kill @e[type=!minecraft:player,distance=..48]

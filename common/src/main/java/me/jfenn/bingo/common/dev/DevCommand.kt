@@ -38,6 +38,8 @@ import net.minecraft.world.SimpleMenuProvider
 import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
+import net.minecraft.world.entity.animal.Animal
+import net.minecraft.world.entity.animal.equine.AbstractHorse
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
 import net.minecraft.world.inventory.CartographyTableMenu
 import net.minecraft.world.inventory.ContainerLevelAccess
@@ -305,6 +307,26 @@ internal class DevCommand(
                             mob.setNoAi(true)
                             player.level().addFreshEntity(mob)
                             mob.setLeashedTo(player, true)
+                        }
+                    }
+                }
+
+                // two adult mobs next to you that you fed (e.g. "breed minecraft:turtle", "breed minecraft:horse
+                // minecraft:donkey"): they walk to each other and breed within about 10 seconds
+                literal("breed") {
+                    string("types", greedy = true) { typesArg ->
+                        executes {
+                            val player = playerOrThrow.player
+                            val types = getArgument(typesArg).trim().split(" ")
+                            for ((i, rawType) in listOf(types.first(), types.last()).withIndex()) {
+                                val type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(rawType))
+                                val animal = type.create(player.level(), EntitySpawnReason.COMMAND) as? Animal
+                                    ?: error(text.literal("Not an animal: $type"))
+                                animal.setPos(player.x + 1.5, player.y, player.z + i)
+                                (animal as? AbstractHorse)?.isTamed = true
+                                player.level().addFreshEntity(animal)
+                                animal.setInLove(player)
+                            }
                         }
                     }
                 }
