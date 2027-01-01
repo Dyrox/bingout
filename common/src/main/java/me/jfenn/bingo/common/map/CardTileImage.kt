@@ -24,6 +24,9 @@ data class CardTileImage(
 
     companion object {
         val EMPTY = CardTileImage()
+
+        /** The most items shown in the icon of an "all of" goal (enough for a full tool set) */
+        const val ALL_OF_ICON_ITEMS = 6
     }
 
     override fun hashCode(): Int {

@@ -10,6 +10,7 @@ import me.jfenn.bingo.common.card.objective.display.Decoration
 import me.jfenn.bingo.common.card.objective.display.ItemStyle
 import me.jfenn.bingo.common.map.CardTile
 import me.jfenn.bingo.common.map.CardTileImage
+import me.jfenn.bingo.common.map.CardTileImage.Companion.ALL_OF_ICON_ITEMS
 import me.jfenn.bingo.platform.Identifier
 
 internal class CardTileRenderer(
@@ -64,24 +65,30 @@ internal class CardTileRenderer(
             drawService.clearShaderColor()
             drawService.matrices.pop()
         } else if (imageList.size > 1 && image.itemStyle == ItemStyle.ALL_OF) {
-            drawService.matrices.push()
-            drawService.matrices.translate(itemX.toFloat(), itemY.toFloat(), 0f)
-            val scale = (9f / 16f)
-            drawService.matrices.scale(scale, scale, 1f)
+            val images = imageList.take(ALL_OF_ICON_ITEMS)
+            // up to 4 items in a 2x2 grid, or 5-6 smaller ones (e.g. a full tool set) in two rows of 3
+            val columns = if (images.size > 4) 3 else 2
+            val itemSize = if (columns == 3) 7f else 9f
+            val stepX = if (columns == 3) 4.5f else 6.75f
+            val stepY = if (columns == 3) 8f else 6.75f
+            val scale = itemSize / 16f
 
-            for (i in 0..3) {
-                val imageListImage = imageList.getOrNull(i)
-                    ?: continue
-
-                renderTileImage(
-                    drawService = drawService,
-                    image = imageListImage,
-                    itemX = (i % 2) * 12,
-                    itemY = (i / 2) * 12,
-                )
+            images.chunked(columns).forEachIndexed { row, rowImages ->
+                // center an incomplete second row of the 3-column grid
+                val rowX = if (columns == 3) (columns - rowImages.size) * stepX / 2f else 0f
+                rowImages.forEachIndexed { column, rowImage ->
+                    drawService.matrices.push()
+                    drawService.matrices.translate(itemX + rowX + column * stepX, itemY + row * stepY, 0f)
+                    drawService.matrices.scale(scale, scale, 1f)
+                    renderTileImage(
+                        drawService = drawService,
+                        image = rowImage,
+                        itemX = 0,
+                        itemY = 0,
+                    )
+                    drawService.matrices.pop()
+                }
             }
-
-            drawService.matrices.pop()
         } else {
             renderTileImage(drawService, image, itemX, itemY)
         }

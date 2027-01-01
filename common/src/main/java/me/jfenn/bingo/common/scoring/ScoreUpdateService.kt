@@ -4,6 +4,7 @@ import me.jfenn.bingo.api.options.BingoGoal
 import me.jfenn.bingo.common.card.BingoCard
 import me.jfenn.bingo.common.card.objective.BingoObjective
 import me.jfenn.bingo.common.event.packet.ServerPacketEvents
+import me.jfenn.bingo.common.map.CardTileImage
 import me.jfenn.bingo.common.map.toCardTileImage
 import me.jfenn.bingo.common.options.BingoOptions
 import me.jfenn.bingo.common.state.BingoState
@@ -79,7 +80,7 @@ internal class ScoreUpdateService(
         val imageList = if (objective is BingoObjective.SomeOfEntry) {
             objective.someOfObjectives
                 .mapNotNull { card.objectives[it] }
-                .take(4)
+                .take(CardTileImage.ALL_OF_ICON_ITEMS)
                 .map { it.display.toCardTileImage() }
         } else emptyList()
 
@@ -115,7 +116,7 @@ internal class ScoreUpdateService(
         val imageList = if (objective is BingoObjective.SomeOfEntry) {
             objective.someOfObjectives
                 .mapNotNull { card.objectives[it] }
-                .take(4)
+                .take(CardTileImage.ALL_OF_ICON_ITEMS)
                 .map { it.display.toCardTileImage() }
         } else emptyList()
 
